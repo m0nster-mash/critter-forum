@@ -5,39 +5,39 @@
 <!-- TOC -->
 * [critter-forum](#critter-forum)
     * [Contents](#contents)
-    * [System Patterns](#system-patterns)
-        * [App Pages](#app-pages)
-        * [Documentation](#documentation)
-            * [File-level Header](#file-level-header)
-            * [Function-level Header](#function-level-header)
-            * [Const-level Headers](#const-level-headers)
-            * [Type-level and Interface-level Headers](#type-level-and-interface-level-headers)
-        * [Features](#features)
-            * [Admin](#admin)
-                * [Permissions](#permissions)
-            * [Alerts](#alerts)
-                * [Defining Alerts](#defining-alerts)
-                * [Alert Types and Presentation](#alert-types-and-presentation)
-                    * [Severity](#severity)
-                    * [Presentation](#presentation)
-                * [Creating an alert](#creating-an-alert)
-                * [Server Actions](#server-actions)
-                * [Components](#components)
-                * [Logging](#logging)
-            * [Icons](#icons)
-        * [Feature Structure](#feature-structure)
-            * [Actions](#actions)
-            * [Components](#components-1)
-            * [Constants](#constants)
-            * [Queries](#queries)
-            * [Utilities](#utilities)
-                * [Types](#types)
-            * [Views](#views)
+* [System Patterns](#system-patterns)
+    * [App Pages](#app-pages)
+    * [Documentation](#documentation)
+        * [File-level Header](#file-level-header)
+        * [Function-level Header](#function-level-header)
+        * [Const-level Headers](#const-level-headers)
+        * [Type-level and Interface-level Headers](#type-level-and-interface-level-headers)
+    * [Features](#features)
+        * [Admin](#admin)
+            * [Permissions](#permissions)
+        * [Alerts](#alerts)
+            * [Defining Alerts](#defining-alerts)
+            * [Alert Types and Presentation](#alert-types-and-presentation)
+                * [Severity](#severity)
+                * [Presentation](#presentation)
+            * [Creating an alert](#creating-an-alert)
+            * [Server Actions](#server-actions)
+            * [Components](#components)
+            * [Logging](#logging)
+        * [Icons](#icons)
+    * [Feature Structure](#feature-structure)
+        * [Actions](#actions)
+        * [Components](#components-1)
+        * [Constants](#constants)
+        * [Queries](#queries)
+        * [Utilities](#utilities)
+            * [Types](#types)
+        * [Views](#views)
 <!-- TOC -->
 
-## System Patterns
+# System Patterns
 
-### App Pages
+## App Pages
 
 - Each `/page.tsx` should be light-weight and contain only the session and permission checks, etc, and a call to the
   associated page's view.
@@ -78,12 +78,12 @@ export default async function ExmaplePage({params}: ExamplePageProps) {
         }
 ```
 
-### Documentation
+## Documentation
 
 - Every file, function, const, type and interface gets a JSDoc header.
 - `@module` is `<feature name>` or `core-application`.
 
-#### File-level Header
+### File-level Header
 
 ```tsx
 /**
@@ -94,7 +94,7 @@ export default async function ExmaplePage({params}: ExamplePageProps) {
  */
 ```
 
-#### Function-level Header
+### Function-level Header
 
 ```tsx
 /**
@@ -113,7 +113,7 @@ export default async function ExmaplePage({params}: ExamplePageProps) {
  */
 ```
 
-#### Const-level Headers
+### Const-level Headers
 
 ```tsx
 /** <one-line description> */
@@ -127,7 +127,7 @@ export default async function ExmaplePage({params}: ExamplePageProps) {
  */
 ```
 
-#### Type-level and Interface-level Headers
+### Type-level and Interface-level Headers
 
 ```tsx
 /**
@@ -149,9 +149,9 @@ export default async function ExmaplePage({params}: ExamplePageProps) {
  */
 ```
 
-### Features
+## Features
 
-#### Admin
+### Admin
 
 - Admin is a feature with its own dashboard (`views/`, `components/`) plus sub-features, such as `user-management/`,
   that each use the standard folders.
@@ -168,7 +168,7 @@ export const deleteUserAction = safeAction("admin.users.delete", async (userId: 
 });
 ```
 
-##### Permissions
+#### Permissions
 
 - `requirePagePermission` protects a page. `requireActionPermission` protects a mutation. A page guard never replaces an
   action guard.
@@ -200,9 +200,9 @@ await requirePagePermission(PERMISSIONS.ADMIN_USERS_ACCESS);
 const session = await requireActionPermission(PERMISSIONS.ADMIN_USERS_EDIT);
 ```
 
-#### Alerts
+### Alerts
 
-##### Defining Alerts
+#### Defining Alerts
 
 - Alerts are defined in the owning feature's `constants/alerts.ts file`.
 - Core application alerts live in `features/alerts/registry.ts`.
@@ -231,11 +231,11 @@ export const EXAMPLE_ALERTS = {
 } as const satisfies Record<string, AlertDefinition>;
 ```
 
-##### Alert Types and Presentation
+#### Alert Types and Presentation
 
 - The severity and presentation are separate settings. Any severity can use any presentation.
 
-###### Severity
+##### Severity
 
 | Type    | Use                           |
 |---------|-------------------------------|
@@ -244,7 +244,7 @@ export const EXAMPLE_ALERTS = {
 | Warning | Something needs attention     |
 | Error   | Operation failed              |
 
-###### Presentation
+##### Presentation
 
 | Presentation | Behaviour                                                 |
 |--------------|-----------------------------------------------------------|
@@ -252,7 +252,7 @@ export const EXAMPLE_ALERTS = {
 | `inline`     | Stored by `useAlerts()` and rendered with `AlertBanner`.  |
 | `none`       | Not displayed; logging still follows the registry policy. |
 
-##### Creating an alert
+#### Creating an alert
 
 ```ts
 const simpleAlert = createAlert(EXAMPLE_SUCCESS);
@@ -266,7 +266,7 @@ const fullAlertOptions = createAlert(EXAMPLE_INVALID, {
 });
 ```
 
-##### Server Actions
+#### Server Actions
 
 - Use `safeAction()` to wrap server [Actions](#actions).
 - Do not catch and suppress unexpected errors.
@@ -316,7 +316,7 @@ throw new AlertError("EXAMPLE_NOT_FOUND", {
 - Do not catch and suppress unexpected server errors. Let `safeAction()` handle them. It preserves Next.js `redirect()`
   and `notFound()` behaviour and does not log action arguments.
 
-##### Components
+#### Components
 
 - Use `present()` routes by the registry's presentation.
 
@@ -334,7 +334,7 @@ async function onSubmit() {
 <AlertBanner alert={fieldAlert("name")} id="name-alert" variant="field"/>
 ```
 
-##### Logging
+#### Logging
 
 ```ts
 import {logger} from "@/features/alerts/server/logger";        // server
@@ -343,7 +343,7 @@ import {clientLogger} from "@/features/alerts/client/logger";  // browser
 logger.child({scope: "seed"}).info("Created user.", {email});
 ```
 
-#### Icons
+### Icons
 
 ```tsx
 <Icon name={UI_ICONS.SUN} size={ICON_SIZE.SMALL}/>
@@ -355,7 +355,7 @@ logger.child({scope: "seed"}).info("Created user.", {email});
 - New icons: add the SVG, import it in `features/icons/registry.ts`, add it to `IconName` and `ICON_REGISTRY`, then add
   a key in `UI_ICONS`
 
-### Feature Structure
+## Feature Structure
 
 - System functionality is broken into logical packages contained within the `/features` directory.
 - Each feature package should contain:
@@ -369,7 +369,7 @@ logger.child({scope: "seed"}).info("Created user.", {email});
 | `utilities/`  | Pure helpers, including `types.ts`                       |
 | `views/`      | Page-level composition rendered by `page.tsx`            |
 
-#### Actions
+### Actions
 
 - One action per file in `actions/`, named `<verb>-<noun>-action.ts`, exporting `<verb><Noun>Action`.
 - The file starts with `"use server"`, and the export is wrapped in `safeAction`.
@@ -402,7 +402,7 @@ export const updateUserAction = safeAction(
 );
 ```
 
-#### Components
+### Components
 
 - Files are kebab-case. Feature UI blocks are named `*-panel.tsx` (for example `admin-edit-user-panel.tsx`).
 - Panels are composed by views. Pages never render panels directly.
@@ -419,7 +419,7 @@ export function ExamplePanel({user}: ExamplePanelProps) {
 }
 ```
 
-#### Constants
+### Constants
 
 - TODO
 
@@ -436,7 +436,7 @@ export const ADMIN_ACTION_NAMES = {
 } as const;
 ```
 
-#### Queries
+### Queries
 
 - One query per file in `queries/`, named `<verb>-<noun>.ts`, exporting a function with the same name in camelCase.
 - Parameters are a single object (`getUserById({userId})`).
@@ -460,12 +460,12 @@ const [existing] = await getUserById({userId});
 if (!existing) return fail(createAlert(ADMIN_ALERT_CODES.USER_NOT_FOUND));
 ```
 
-#### Utilities
+### Utilities
 
 - Pure helpers with no I/O, no React and no alerts.
 - A validator is one pure function used by both the form and the server action. It returns a `PublicAlert` or `null`.
 
-##### Types
+#### Types
 
 - One `types.ts` at the feature (or sub-feature) root.
 - It contains types only. Runtime constants go in `constants/`.
@@ -481,7 +481,7 @@ export interface UpdateUserInput {
 }
 ```
 
-#### Views
+### Views
 
 - A view composes a page from panels and shared pieces, such as `PageHeader`.
 - Files are named `<name>-view.tsx`, with a default export.
