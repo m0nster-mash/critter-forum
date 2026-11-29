@@ -10,7 +10,7 @@ import {VerifyEmailView} from "@/features/auth/views/verify-email-view";
  * Displays the verification-pending page to an authenticated, unverified user.
  */
 export default async function VerifyEmailPage() {
-    const session = await requireUnverifiedAuth();
 
+    const session = await requireUnverifiedAuth();
     return <VerifyEmailView email={session.user.email}/>;
 }

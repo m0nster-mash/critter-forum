@@ -17,6 +17,8 @@ import React, {JSX} from "react";
  * @remarks     When `semantic` is true, `aria-label` and `role="img"` are exposed for screen readers; a `label` is
  *              required in that case and a warning is emitted if it is missing.
  *
+ *  TODO:: The above remark says a warning is emitted when semantic is true + label is missing. No such warning exists in the code.
+ *
  * @param       icon        Direct SVG component to render; takes precedence over `name`
  * @param       name        String key looked up in the central icon registry when `icon` is not supplied
  * @param       size        Display size key; defaults to `ICON_SIZE.MEDIUM`

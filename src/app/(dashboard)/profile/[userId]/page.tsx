@@ -15,6 +15,7 @@ import {notFound} from "next/navigation";
  * @param params    The user's ID, page parameter
  */
 export default async function UserProfilePage({params}: UserProfilePageProps) {
+
     const profile = await sessionCheck(params);
 
     return <ProfilePageView user={profile}/>;
@@ -28,6 +29,7 @@ export default async function UserProfilePage({params}: UserProfilePageProps) {
  * @returns     The use profile if authenticated, otherwise redirects the user to a 404 page.
  */
 async function sessionCheck(params: Promise<{ userId: string }>) {
+
     const session = await requireVerifiedAuth();
     const {userId} = await params;
     if (userId !== session.user.id) notFound();
