@@ -36,8 +36,8 @@
 
 ### 1.0 App Pages
 
-- Each `/page.tsx` should be light-weight and contain only the session and permission checks, etc, and a call to the
-  associated page's view.
+- Each `/page.tsx` should be light-weight and contain only the session and permission checks, etc, and a call to the associated page's view.
+- Pages use a default export. Views live in the owning feature.
 
 ```tsx
 /**
@@ -55,7 +55,7 @@ export default async function ExamplePage() {
         }
 ```
 
-Alternatively:
+With params and an ownership check (profile pattern):
 
 ```tsx
 /**
@@ -76,12 +76,15 @@ export default async function ExmaplePage({params}: ExamplePageProps) {
 
 ### 2.0 Documentation
 
+- Every file, function, const, type and interface gets a JSDoc header.
+- `@module` is `<feature name>` or `core-application`.
+
 #### 2.1 File-level Header
 
 ```tsx
 /**
  * @fileOverview    <one-line description>
- * @module          features/<feature name> OR core-application
+ * @module          <feature name> OR core-application
  *
  * @TODO            <summary of any pending items in the file>
  */
@@ -110,7 +113,9 @@ export default async function ExmaplePage({params}: ExamplePageProps) {
 
 ```tsx
 /** <one-line description> */
+```
 
+```tsx
 /**
  * <one-line description>
  *
@@ -144,7 +149,17 @@ export default async function ExmaplePage({params}: ExamplePageProps) {
 
 #### 3.1.0 Admin
 
-- TODO
+- `requirePagePermission` protects a page. `requireActionPermission` protects a mutation. A page guard never replaces an action guard.
+
+```ts
+"use server";
+
+export const deleteUserAction = safeAction("admin.users.delete", async (userId: string) => {
+    await requireActionPermission(PERMISSIONS.<NAME>);
+    await deleteUser(userId);
+    return succeed(null, createAlert("ADMIN_USER_DELETED"));
+});
+```
 
 ##### 3.1.1 Permissions
 
@@ -219,6 +234,7 @@ const fullAlertOptions = createAlert(EXAMPLE_INVALID, {
 #####  Server Actions
 
 - Use `safeAction()` to wrap server [Actions](#actions).
+- Do not catch and suppress unexpected errors.
 
 ```ts
 "use server";
@@ -264,6 +280,33 @@ throw new AlertError("EXAMPLE_NOT_FOUND", {
 
 - Do not catch and suppress unexpected server errors. Let `safeAction()` handle them. It preserves Next.js `redirect()` and `notFound()` behaviour and does not log action arguments.
 
+#####  Components
+
+- Use `present()` routes by the registry's presentation.
+
+```tsx
+const {present, clear, formAlert, fieldAlert} = useAlerts();
+
+async function onSubmit() {
+    clear();
+    const result = await saveExampleAction(input);
+    if (!result.ok) return present(result.alert);
+    present(result.alert ?? createAlert("EXAMPLE_SAVED"));
+}
+
+<AlertBanner alert={formAlert}/>
+<AlertBanner alert={fieldAlert("name")} id="name-alert" variant="field"/>
+```
+
+#####  Logging
+
+```ts
+import {logger} from "@/features/alerts/server/logger";        // server
+import {clientLogger} from "@/features/alerts/client/logger";  // browser
+
+logger.child({scope: "seed"}).info("Created user.", {email});
+```
+
 #### Icons
 
 ```tsx
@@ -276,13 +319,16 @@ throw new AlertError("EXAMPLE_NOT_FOUND", {
 
 - System functionality is broken into logical packages contained within the `/features` directory.
 - Each feature package should contain:
-    - `/actions`
-    - `/components`
-    - `/constants`
-    - `/queries`
-    - `/utilities`
-        - File: `types.ts`
-    - `/views`
+
+| Folder | Holds |
+| --- | --- |
+| `actions/` | Server actions (`"use server"`, wrapped in `safeAction`) |
+| `components/` | Feature UI pieces |
+| `constants/` | `as const` registries: alerts, UI text, policy |
+| `queries/` | Server-side read-only Drizzle queries |
+| `utilities/` | Pure helpers, including `types.ts`|
+| `views/` | Page-level composition rendered by `page.tsx` |
+
 
 #### Actions
 
@@ -296,9 +342,21 @@ throw new AlertError("EXAMPLE_NOT_FOUND", {
 
 - TODO
 
+- Group related values in an upper-case object `as const`. Derive unions from the object (`typeof X[keyof typeof X]`) instead of retyping them. Never repeat magic strings outside the registry.
+
 #### Queries
 
-- TODO
+- TODO; finish this section
+
+```ts
+// queries/get-thing-by-id.ts
+export async function getThingById(id: string): Promise<ThingSummary | null> {
+    const [row] = await db.select().from(things).where(eq(things.id, id)).limit(1);
+    return row ?? null;
+}
+```
+
+- Return narrowed, feature-owned shapes, not raw DB rows or Better Auth sessions.
 
 #### Utilities
 
@@ -308,6 +366,16 @@ throw new AlertError("EXAMPLE_NOT_FOUND", {
 
 - TODO
 
+- `types.ts` contains types only. Runtime constants go in `constants/`.
+
 #### Views
 
-- TODO
+- TODO; finish this section
+
+
+```tsx
+// views/thing-page-view.tsx
+export default function ThingPageView({thing}: ThingPageViewProps) {
+    return <main>{/* compose feature components */}</main>;
+}
+```
