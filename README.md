@@ -1,30 +1,33 @@
 # critter-forum
 
 ## Contents
+
 <!-- TOC -->
 * [critter-forum](#critter-forum)
     * [Contents](#contents)
     * [System Patterns](#system-patterns)
-        * [1.0 App Pages](#10-app-pages)
-        * [2.0 Documentation](#20-documentation)
-            * [2.1 File-level Header](#21-file-level-header)
-            * [2.2 Function-level Header](#22-function-level-header)
-            * [2.3 Const-level Headers](#23-const-level-headers)
-            * [2.4 Type-level and Interface-level Headers](#24-type-level-and-interface-level-headers)
-        * [3.0 Features](#30-features)
-            * [3.1.0 Admin](#310-admin)
-                * [3.1.1 Permissions](#311-permissions)
-            * [3.2.0 Alerts](#320-alerts)
-                * [3.2.1 Defining Alerts](#321-defining-alerts)
+        * [App Pages](#app-pages)
+        * [Documentation](#documentation)
+            * [File-level Header](#file-level-header)
+            * [Function-level Header](#function-level-header)
+            * [Const-level Headers](#const-level-headers)
+            * [Type-level and Interface-level Headers](#type-level-and-interface-level-headers)
+        * [Features](#features)
+            * [Admin](#admin)
+                * [Permissions](#permissions)
+            * [Alerts](#alerts)
+                * [Defining Alerts](#defining-alerts)
                 * [Alert Types and Presentation](#alert-types-and-presentation)
                     * [Severity](#severity)
                     * [Presentation](#presentation)
                 * [Creating an alert](#creating-an-alert)
                 * [Server Actions](#server-actions)
+                * [Components](#components)
+                * [Logging](#logging)
             * [Icons](#icons)
         * [Feature Structure](#feature-structure)
             * [Actions](#actions)
-            * [Components](#components)
+            * [Components](#components-1)
             * [Constants](#constants)
             * [Queries](#queries)
             * [Utilities](#utilities)
@@ -34,9 +37,10 @@
 
 ## System Patterns
 
-### 1.0 App Pages
+### App Pages
 
-- Each `/page.tsx` should be light-weight and contain only the session and permission checks, etc, and a call to the associated page's view.
+- Each `/page.tsx` should be light-weight and contain only the session and permission checks, etc, and a call to the
+  associated page's view.
 - Pages use a default export. Views live in the owning feature.
 
 ```tsx
@@ -74,12 +78,12 @@ export default async function ExmaplePage({params}: ExamplePageProps) {
         }
 ```
 
-### 2.0 Documentation
+### Documentation
 
 - Every file, function, const, type and interface gets a JSDoc header.
 - `@module` is `<feature name>` or `core-application`.
 
-#### 2.1 File-level Header
+#### File-level Header
 
 ```tsx
 /**
@@ -90,7 +94,7 @@ export default async function ExmaplePage({params}: ExamplePageProps) {
  */
 ```
 
-#### 2.2 Function-level Header
+#### Function-level Header
 
 ```tsx
 /**
@@ -109,7 +113,7 @@ export default async function ExmaplePage({params}: ExamplePageProps) {
  */
 ```
 
-#### 2.3 Const-level Headers
+#### Const-level Headers
 
 ```tsx
 /** <one-line description> */
@@ -123,7 +127,7 @@ export default async function ExmaplePage({params}: ExamplePageProps) {
  */
 ```
 
-#### 2.4 Type-level and Interface-level Headers
+#### Type-level and Interface-level Headers
 
 ```tsx
 /**
@@ -145,11 +149,14 @@ export default async function ExmaplePage({params}: ExamplePageProps) {
  */
 ```
 
-### 3.0 Features
+### Features
 
-#### 3.1.0 Admin
+#### Admin
 
-- `requirePagePermission` protects a page. `requireActionPermission` protects a mutation. A page guard never replaces an action guard.
+- Admin is a feature with its own dashboard (`views/`, `components/`) plus sub-features, such as `user-management/`,
+  that each use the standard folders.
+- Admin alerts live in `admin/constants/alerts.ts` (`ADMIN_ALERT_CODES`).
+- Every admin page calls `requirePagePermission`. Every admin mutation calls `requireActionPermission`.
 
 ```ts
 "use server";
@@ -161,13 +168,41 @@ export const deleteUserAction = safeAction("admin.users.delete", async (userId: 
 });
 ```
 
-##### 3.1.1 Permissions
+##### Permissions
 
-- TODO
+- `requirePagePermission` protects a page. `requireActionPermission` protects a mutation. A page guard never replaces an
+  action guard.
+- Permissions are defined once in `permissions/constants/permissions.ts`.
+- Keys mirror values, and values use `area.resource.action` in lowercase.
+- Values are stored as text in `user_permission.permission`. Never rename or reuse one without migrating the stored
+  rows.
+- Permissions are independent. Holding one never implies another.
+- `Permission` is derived from `PERMISSIONS`; do not retype it.
+- Pages: call `requirePagePermission` first in the page. Do not rely on a layout. Signed-out visitors are redirected to
+  login, and signed-in users without the grant get `notFound()`.
+- Actions: call `requireActionPermission` first inside `safeAction`. It returns the session. Denial throws
+  `AlertError(ADMIN_ALERT_CODES.PERMISSION_DENIED)`.
+- Never catch the redirect or not-found errors these guards throw.
 
-#### 3.2.0 Alerts
+```ts
+export const PERMISSIONS = {
+    ADMIN_USERS_EDIT: "admin.users.edit",
+} as const;
 
-##### 3.2.1 Defining Alerts
+export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
+```
+
+```tsx
+// page
+await requirePagePermission(PERMISSIONS.ADMIN_USERS_ACCESS);
+
+// action
+const session = await requireActionPermission(PERMISSIONS.ADMIN_USERS_EDIT);
+```
+
+#### Alerts
+
+##### Defining Alerts
 
 - Alerts are defined in the owning feature's `constants/alerts.ts file`.
 - Core application alerts live in `features/alerts/registry.ts`.
@@ -231,7 +266,7 @@ const fullAlertOptions = createAlert(EXAMPLE_INVALID, {
 });
 ```
 
-#####  Server Actions
+##### Server Actions
 
 - Use `safeAction()` to wrap server [Actions](#actions).
 - Do not catch and suppress unexpected errors.
@@ -258,12 +293,12 @@ export const saveExampleAction = safeAction("example.action.scope", async (input
 
 ```ts
 type ActionResult<T> =
-    | {ok: true; data: T; alert?: PublicAlert}
-    | {ok: false; alert: PublicAlert};
+    | { ok: true; data: T; alert?: PublicAlert }
+    | { ok: false; alert: PublicAlert };
 ```
 
 | Helper                  | Use                                                               |
-| ----------------------- | ----------------------------------------------------------------- |
+|-------------------------|-------------------------------------------------------------------|
 | `succeed(data, alert?)` | Return a successful result, optionally with a confirmation alert. |
 | `fail(alert)`           | Return an expected failure, such as validation or missing data.   |
 | `AlertError`            | Throw an expected, registered failure from deeper server code.    |
@@ -278,9 +313,10 @@ throw new AlertError("EXAMPLE_NOT_FOUND", {
 });
 ```
 
-- Do not catch and suppress unexpected server errors. Let `safeAction()` handle them. It preserves Next.js `redirect()` and `notFound()` behaviour and does not log action arguments.
+- Do not catch and suppress unexpected server errors. Let `safeAction()` handle them. It preserves Next.js `redirect()`
+  and `notFound()` behaviour and does not log action arguments.
 
-#####  Components
+##### Components
 
 - Use `present()` routes by the registry's presentation.
 
@@ -298,7 +334,7 @@ async function onSubmit() {
 <AlertBanner alert={fieldAlert("name")} id="name-alert" variant="field"/>
 ```
 
-#####  Logging
+##### Logging
 
 ```ts
 import {logger} from "@/features/alerts/server/logger";        // server
@@ -313,40 +349,101 @@ logger.child({scope: "seed"}).info("Created user.", {email});
 <Icon name={UI_ICONS.SUN} size={ICON_SIZE.SMALL}/>
 ```
 
-- TODO: complete this section
+- Take sizes from `ICON_SIZE` and variants from `ICON_VARIANT`.
+- Icons are decorative by default (`aria-hidden`). For a meaningful icon, set `semantic` and a `label`.
+- Unknown names fall back to the question icon and are logged.
+- New icons: add the SVG, import it in `features/icons/registry.ts`, add it to `IconName` and `ICON_REGISTRY`, then add
+  a key in `UI_ICONS`
 
 ### Feature Structure
 
 - System functionality is broken into logical packages contained within the `/features` directory.
 - Each feature package should contain:
 
-| Folder | Holds |
-| --- | --- |
-| `actions/` | Server actions (`"use server"`, wrapped in `safeAction`) |
-| `components/` | Feature UI pieces |
-| `constants/` | `as const` registries: alerts, UI text, policy |
-| `queries/` | Server-side read-only Drizzle queries |
-| `utilities/` | Pure helpers, including `types.ts`|
-| `views/` | Page-level composition rendered by `page.tsx` |
-
+| Folder        | Holds                                                    |
+|---------------|----------------------------------------------------------|
+| `actions/`    | Server actions (`"use server"`, wrapped in `safeAction`) |
+| `components/` | Feature UI pieces                                        |
+| `constants/`  | `as const` registries: alerts, UI text, policy           |
+| `queries/`    | Server-side read-only Drizzle queries                    |
+| `utilities/`  | Pure helpers, including `types.ts`                       |
+| `views/`      | Page-level composition rendered by `page.tsx`            |
 
 #### Actions
 
-- TODO
+- One action per file in `actions/`, named `<verb>-<noun>-action.ts`, exporting `<verb><Noun>Action`.
+- The file starts with `"use server"`, and the export is wrapped in `safeAction`.
+- The scope name comes from a constant (for example `ADMIN_ACTION_NAMES.USER_UPDATE`), not a literal.
+- Order inside the action: guard, normalize input, validate, load, write, `succeed`.
+- Expected failures use `fail(createAlert(CODE))`. Unexpected ones throw.
+- Alert codes come from the feature's constants, for example `ADMIN_ALERT_CODES.USER_UPDATED`.
+
+```ts
+"use server";
+
+export const updateUserAction = safeAction(
+    ADMIN_ACTION_NAMES.USER_UPDATE,
+    async (input: UpdateUserInput) => {
+
+        await requireActionPermission(PERMISSIONS.ADMIN_USERS_EDIT);
+
+        const normalized = {userId: input.userId.trim(), name: input.name.trim()};
+
+        const invalid = validateUserUpdate(normalized);
+        if (invalid) return fail(invalid);
+
+        const [existing] = await getUserById({userId: normalized.userId});
+        if (!existing) return fail(createAlert(ADMIN_ALERT_CODES.USER_NOT_FOUND));
+
+        await updateUser(normalized);
+
+        return succeed(undefined, createAlert(ADMIN_ALERT_CODES.USER_UPDATED));
+    },
+);
+```
 
 #### Components
 
-- TODO
+- Files are kebab-case. Feature UI blocks are named `*-panel.tsx` (for example `admin-edit-user-panel.tsx`).
+- Panels are composed by views. Pages never render panels directly.
+- Components that use state, hooks or `useAlerts()` start with `"use client"`.
+- A component that is shared across features stays in its owning feature (`Icon`, `AlertBanner`, `PageHeader`).
+- Components receive prepared props, typed in the feature's `types.ts`. They do not query the database.
+
+```tsx
+"use client";
+
+export function ExamplePanel({user}: ExamplePanelProps) {
+    const {present, clear, formAlert} = useAlerts();
+    /* ... */
+}
+```
 
 #### Constants
 
 - TODO
 
-- Group related values in an upper-case object `as const`. Derive unions from the object (`typeof X[keyof typeof X]`) instead of retyping them. Never repeat magic strings outside the registry.
+- Group related values in an upper-case object `as const`. Derive unions from the object (`typeof X[keyof typeof X]`)
+  instead of retyping them. Never repeat magic strings outside the registry.
+- Group values in an upper-case object `as const`. Keys mirror values where practical.
+- Derive union types from the object instead of retyping them.
+- Registries use `as const satisfies Record<...>`.
+- Do not repeat magic strings elsewhere; import the constant.
+
+```ts
+export const ADMIN_ACTION_NAMES = {
+    USER_UPDATE: "admin.users.update",
+} as const;
+```
 
 #### Queries
 
-- TODO; finish this section
+- One query per file in `queries/`, named `<verb>-<noun>.ts`, exporting a function with the same name in camelCase.
+- Parameters are a single object (`getUserById({userId})`).
+- Queries are server-side Drizzle reads or writes. They return the row or rows, or `null`. Callers destructure
+  (`const [row] = await ...`).
+- Queries do not check authentication or permissions. Guards in the page or action do that.
+- Convert database rows to the feature's own type before they reach a view.
 
 ```ts
 // queries/get-thing-by-id.ts
@@ -358,24 +455,46 @@ export async function getThingById(id: string): Promise<ThingSummary | null> {
 
 - Return narrowed, feature-owned shapes, not raw DB rows or Better Auth sessions.
 
+```ts
+const [existing] = await getUserById({userId});
+if (!existing) return fail(createAlert(ADMIN_ALERT_CODES.USER_NOT_FOUND));
+```
+
 #### Utilities
 
-- TODO
+- Pure helpers with no I/O, no React and no alerts.
+- A validator is one pure function used by both the form and the server action. It returns a `PublicAlert` or `null`.
 
 ##### Types
 
-- TODO
+- One `types.ts` at the feature (or sub-feature) root.
+- It contains types only. Runtime constants go in `constants/`.
+- Use `interface` for object contracts and `type` for unions and compositions.
+- Use `import type` for type-only imports.
+- Only genuinely cross-feature contracts belong in `src/lib/types.ts`.
+- Component props are named `<Component>Props`.
 
-- `types.ts` contains types only. Runtime constants go in `constants/`.
+```ts
+export interface UpdateUserInput {
+    userId: string;
+    name: string;
+}
+```
 
 #### Views
 
-- TODO; finish this section
-
+- A view composes a page from panels and shared pieces, such as `PageHeader`.
+- Files are named `<name>-view.tsx`, with a default export.
+- A view receives prepared props from `page.tsx`. It does not authenticate or query.
+- It lives in its owning feature. Home and dashboard are the exceptions, under `src/components/views`.
 
 ```tsx
-// views/thing-page-view.tsx
-export default function ThingPageView({thing}: ThingPageViewProps) {
-    return <main>{/* compose feature components */}</main>;
+export default function ExampleView({user}: ExampleViewProps) {
+    return (
+        <>
+            <PageHeader/>
+            <ExamplePanel user={user}/>
+        </>
+    );
 }
 ```
